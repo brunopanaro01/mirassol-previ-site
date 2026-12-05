@@ -122,12 +122,18 @@ function renderEntity(key,parent=null){
  if(key==='fundos'&&snapshot.can_manage)s.append(button('Consultar cadastro CVM',()=>cvmForm()));
  const holder=el('div');s.append(holder);
  const fields=key==='fundos'?[...cfg.fields.slice(0,5),cfg.fields.find(f=>f.key==='artigo_resolucao')]:cfg.fields.slice(0,4);
+ const showReturn=key==='lancamentos';
+ const headers=fields.map(f=>f.label);
+ if(showReturn)headers.push('Rentabilidade (%)');
+ headers.push('Ações');
  function draw(){
   const list=filterMonth(rows(cfg.table)).filter(r=>JSON.stringify(r).toLocaleLowerCase('pt-BR').includes(search.toLocaleLowerCase('pt-BR'))).sort((a,b)=>(b.mes_ano??'').localeCompare(a.mes_ano??'')||a.id-b.id);
-  holder.replaceChildren(table([...fields.map(f=>f.label),'Ações'],list.map(row=>{
+  holder.replaceChildren(table(headers,list.map(row=>{
    const actions=el('div',undefined,'investment-actions');actions.append(button('Ver',()=>detailRecord(key,row)));
    if(snapshot.can_manage&&!cfg.readonly){actions.append(button('Editar',()=>editRecord(key,row)),button('Excluir',()=>deleteRecord(key,row),'button button-danger'));}
-   return [...fields.map(f=>formatField(f,row[f.key])),actions];
+   const cells=fields.map(f=>formatField(f,row[f.key]));
+   if(showReturn)cells.push(pct(monthlyReturn(row)));
+   return [...cells,actions];
   })));
  }
  draw();
