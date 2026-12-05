@@ -189,7 +189,9 @@ function editRecord(key,row=null,defaults={}){
  const err=el('p',undefined,'form-status error');err.setAttribute('role','alert');
  const save=el('button','Salvar','button button-primary');save.type='submit';form.append(err,save,button('Cancelar',()=>d.close()));d.append(form);
  form.addEventListener('submit',async e=>{
-  e.preventDefault();save.disabled=true;try{
+  e.preventDefault();
+  if(save.disabled)return;
+  save.disabled=true;err.textContent='';try{
    const payload={};for(const f of cfg.fields){const input=form.elements.namedItem(f.key);let v=input.value.trim();
     if(f.type==='checkbox')v=input.checked;else if(['number','integer','fund','institution'].includes(f.type))v=parseNumber(v);
     else if(!v&&!f.required)v=null;payload[f.key]=v;
@@ -197,7 +199,14 @@ function editRecord(key,row=null,defaults={}){
    if(key==='lancamentos'&&payload.saldo_final===null)payload.saldo_final=(payload.saldo_inicial??0)+(payload.aplicacoes??0)-(payload.resgates??0)+(payload.rendimento??0);
    if(key==='indicadores')payload.indicador=benchmarkName(payload.indicador);
    await rpc('investments_save',{p_table:cfg.table,p_data:payload,p_id:row?.id??null,p_version:row?.version??null});d.close();await load();message('Registro salvo.');
-  }catch(error){err.textContent=error.message;}finally{save.disabled=false;}
+  }catch(error){
+   err.textContent=error.message;
+   if(error.message==='Registro alterado por outro usuário. Recarregue antes de salvar.'){
+    err.textContent+=' Seus dados continuam neste formulário. Copie as alterações antes de recarregar.';
+    return;
+   }
+   save.disabled=false;
+  }
  });d.showModal();
 }
 function deleteRecord(key,row){
