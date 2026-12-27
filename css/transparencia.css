@@ -312,3 +312,12 @@ main { padding: 34px 0 56px; }
   .footer-wrap { align-items: flex-start; flex-direction: column; }
   .document-frame { height: 68vh; }
 }
+
+/* Acesso único às certidões no portal oficial */
+.certidao-access { display: flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 144px; }
+.certidao-access .actions { flex-shrink: 0; margin-top: 0; }
+.certidao-access .card-meta { margin: 14px 0 2px; }
+@media (max-width: 650px) {
+  .certidao-access { display: block; }
+  .certidao-access .actions { margin-top: 16px; }
+}

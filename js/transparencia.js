@@ -144,11 +144,6 @@ function renderCertifications() {
     ["progestao_certificate"],
     "Nenhum certificado institucional foi publicado."
   );
-  renderDocumentGroup(
-    "#certificates-list",
-    ["certificate"],
-    "Nenhuma certidão foi publicada."
-  );
 }
 
 function renderPublications() {
