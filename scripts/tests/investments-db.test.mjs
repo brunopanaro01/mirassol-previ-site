@@ -24,7 +24,7 @@ test('Investments PostgreSQL authorization, import and historical integrity', as
     '202607230004_user_roles','202607230005_permissions','202607230006_role_permissions',
     '202607230007_modules','202607230008_align_roles_permissions_modules','202607230009_audit_logs',
     '202607230011_authorization_functions','202607230013_initial_roles_permissions',
-    '202610090037_investments'
+    '202610090037_investments','202612270038_investments_conflict_no_retry'
   ];
   for (const migration of migrations) {
     let sql = await readFile(new URL(`supabase/migrations/${migration}.sql`, root), 'utf8');
@@ -32,6 +32,9 @@ test('Investments PostgreSQL authorization, import and historical integrity', as
     if (migration.endsWith('foundation_schema_types')) sql = sql.replace(/CREATE EXTENSION IF NOT EXISTS pgcrypto;/, '').replace(/COMMENT ON EXTENSION pgcrypto IS\s*'[^']*';/, '');
     await db.exec(sql);
   }
+  // The dashboard may already have applied this targeted fix; migration replay must be safe.
+  const conflictMigration = await readFile(new URL('supabase/migrations/202612270038_investments_conflict_no_retry.sql', root), 'utf8');
+  await db.exec(conflictMigration);
   await db.exec(`GRANT USAGE ON SCHEMA app TO authenticated;
     INSERT INTO auth.users(id) VALUES('${manager}'),('${committee}'),('${outsider}');
     INSERT INTO app.users(id,full_name,status) VALUES('${manager}','Gestor Sintético','active'),('${committee}','Comitê Sintético','active'),('${outsider}','Sem Papel','active');
@@ -106,8 +109,11 @@ test('Investments PostgreSQL authorization, import and historical integrity', as
     await as(manager, async () => {
       const updated = await save('invest_fundos', { observacao: 'Primeira edição' }, 1, 1);
       assert.equal(updated.version, 2);
-      await assert.rejects(() => save('invest_fundos', { observacao: 'Edição obsoleta' }, 1, 1), /outro usuário/);
-      assert.equal((await snapshot()).tables.invest_fundos.find(row => row.id === 1).observacao, 'Primeira edição');
+      await assert.rejects(() => save('invest_fundos', { observacao: 'Edição obsoleta' }, 1, 1), { code: 'PT409', message: /outro usuário/ });
+      await assert.rejects(() => scalar('SELECT public.investments_delete($1,$2,$3,$4) AS value', ['invest_fundos', 1, 1, 'Exclusão obsoleta sintética']), { code: 'PT409', message: /outro usuário/ });
+      const current = (await snapshot()).tables.invest_fundos.find(row => row.id === 1);
+      assert.equal(current.observacao, 'Primeira edição');
+      assert.equal(current.version, 2);
     });
   });
   await t.test('missing IPCA blocks closure; zero is valid; month and annual rate are protected', async () => {
