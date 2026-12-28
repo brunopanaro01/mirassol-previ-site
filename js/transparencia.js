@@ -148,11 +148,6 @@ function renderCertifications() {
 
 function renderPublications() {
   renderDocumentGroup(
-    "#governance-publications",
-    ["governance_report", "ethics_code", "posic", "other"],
-    "Nenhuma publicação de governança foi cadastrada."
-  );
-  renderDocumentGroup(
     "#education-publications",
     ["guidance_booklet", "capacity_plan"],
     "Nenhuma publicação de educação previdenciária foi cadastrada."

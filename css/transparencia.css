@@ -321,3 +321,12 @@ main { padding: 34px 0 56px; }
   .certidao-access { display: block; }
   .certidao-access .actions { margin-top: 16px; }
 }
+
+/* Acesso único à governança no portal oficial */
+.governanca-access { display: flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 144px; }
+.governanca-access .actions { flex-shrink: 0; margin-top: 0; }
+.governanca-access .card-meta { margin: 14px 0 2px; }
+@media (max-width: 650px) {
+  .governanca-access { display: block; }
+  .governanca-access .actions { margin-top: 16px; }
+}
